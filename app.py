@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Telecom Intelligence Portugal: prototipo local, Python 3.10+, sem dependencias."""
 import argparse
+import base64
+import hmac
+import os
+import stat
 import csv
 import datetime as dt
 import html
@@ -100,6 +104,14 @@ def validate(raw, mode, today):
 
 
 def db_connect(path,mode):
+    if mode=='real' and os.name=='posix':
+        try:
+            fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+        except FileExistsError:
+            info=os.lstat(path)
+            if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.geteuid() or info.st_mode&0o077:
+                raise ValueError('Base real deve ser ficheiro privado 0600 do utilizador atual')
+        else: os.close(fd)
     con=sqlite3.connect(path,timeout=10)
     con.row_factory=sqlite3.Row
     try:
@@ -109,6 +121,8 @@ def db_connect(path,mode):
             if con.execute('SELECT value FROM meta WHERE key="mode"').fetchone()[0]!=mode: raise ValueError('Nao e permitido misturar bases demo e reais')
             cols=','.join(f'{k} TEXT NOT NULL' for k in FIELDS)
             con.execute(f'CREATE TABLE IF NOT EXISTS contratos ({cols}, PRIMARY KEY(nipc,ref_contrato))')
+            con.execute('CREATE TABLE IF NOT EXISTS oposicoes (nipc TEXT PRIMARY KEY, referencia TEXT NOT NULL, data TEXT NOT NULL)')
+            con.execute("INSERT OR IGNORE INTO oposicoes SELECT nipc,'migracao-oposicao',MAX(data_verificacao) FROM contratos WHERE oposicao='sim' GROUP BY nipc")
     except Exception:
         con.close(); raise
     return con
@@ -128,7 +142,10 @@ def import_rows(path,mode,raw_rows,today,commit=False):
     con=db_connect(path,mode)
     try:
         with con:
+            if commit: con.execute('BEGIN IMMEDIATE')
             for row in rows:
+                if commit and row['oposicao']=='sim':
+                    con.execute('INSERT OR IGNORE INTO oposicoes VALUES (?,?,?)',(row['nipc'],row['referencia_fonte'],today.isoformat()))
                 prev=con.execute('SELECT * FROM contratos WHERE nipc=? AND ref_contrato=?',(row['nipc'],row['ref_contrato'])).fetchone()
                 if prev and (prev['data_verificacao']>row['data_verificacao'] or all(prev[k]==row[k] for k in FIELDS)):
                     report['ignorados']+=1; continue
@@ -138,7 +155,19 @@ def import_rows(path,mode,raw_rows,today,commit=False):
     return report
 
 
+def register_opposition(path,mode,nipc,reference,today):
+    if mode=='real' and not nipc_ok(nipc): raise ValueError('NIPC invalido')
+    if mode=='demo' and not re.fullmatch(r'DEMO\d+',nipc): raise ValueError('Identificador demo invalido')
+    if not reference.strip() or len(reference)>1000: raise ValueError('Referencia obrigatoria (maximo 1000 caracteres)')
+    con=db_connect(path,mode)
+    try:
+        with con:
+            con.execute('INSERT OR IGNORE INTO oposicoes VALUES (?,?,?)',(nipc,reference.strip(),today.isoformat()))
+    finally: con.close()
+
+
 def read_csv(path):
+    if Path(path).stat().st_size>20*1024*1024: raise ValueError('CSV superior a 20 MiB')
     text=Path(path).read_text(encoding='utf-8-sig')
     if not text.strip(): raise ValueError('CSV vazio')
     try: dialect=csv.Sniffer().sniff(text[:4096],delimiters=',;\t')
@@ -167,9 +196,12 @@ def classify(row,today):
 
 def list_rows(path,mode,today,filters=None):
     filters=filters or {};con=db_connect(path,mode)
-    try: rows=[dict(x) for x in con.execute('SELECT * FROM contratos')]
+    try:
+        con.execute('BEGIN')
+        rows=[dict(x) for x in con.execute('SELECT * FROM contratos')]
+        opposed={r[0] for r in con.execute('SELECT nipc FROM oposicoes')}
     finally: con.close()
-    opposed={r['nipc'] for r in rows if r['oposicao']=='sim'}
+    opposed.update(r['nipc'] for r in rows if r['oposicao']=='sim')
     for r in rows:
         r['janela'],r['dias']=classify(r,today)
         if r['nipc'] in opposed:r['janela']='bloqueado'
@@ -237,15 +269,43 @@ def page(rows,mode,today,filters):
     *{{box-sizing:border-box}}body{{font:15px system-ui,sans-serif;background:#f4f6fa;color:#17233a;margin:0}}header{{background:#182d4e;color:white;padding:25px max(20px,4vw)}}h1{{font-size:25px;margin:0 0 8px}}main{{padding:22px max(20px,4vw)}}.banner{{padding:12px;background:#fff2cf;border:1px solid #e1cc91;border-radius:8px;margin-bottom:18px}}.metrics{{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px}}.metric{{background:white;border:1px solid #dfe5ed;padding:14px;border-radius:9px}}.metric span{{color:#58677c;font-size:13px}}.metric strong{{display:block;font-size:27px;margin-top:8px}}form{{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:22px 0}}label{{display:grid;gap:5px;font-size:12px}}input,select,button,.link{{padding:10px;border:1px solid #b9c5d6;border-radius:6px;background:white;color:#182d4e;font:inherit}}button,.link{{background:#234f91;color:white;text-decoration:none;cursor:pointer}}.table{{overflow:auto;background:white;border-radius:8px;border:1px solid #dfe5ed}}table{{border-collapse:collapse;min-width:1700px;width:100%;font-size:13px}}th,td{{padding:11px 12px;text-align:left;border-bottom:1px solid #e2e8ef;white-space:nowrap}}th{{background:#e8eef6;position:sticky;top:0}}small{{color:#526278}}footer{{margin-top:20px}}</style><header><h1>Telecom Intelligence Portugal</h1><div>Radar B2B | Empresas privadas | {today.isoformat()}</div></header><main><div class="banner">{banner}</div><div class="metrics">{cards}</div><form><label>Pesquisa<input name="q" value="{e(filters.get('q',''))}" placeholder="Empresa, NIPC, localidade"></label><label>Operadora{select('operadora',['MEO','NOS','Vodafone','DIGI','NOWO']+sorted(set(r['operadora'] for r in rows)-{'','MEO','NOS','Vodafone','DIGI','NOWO'}))}</label><label>Dimensao{select('dimensao',SIZES)}</label><label>Janela{select('janela',WINDOWS)}</label><button>Filtrar</button><a class="link" href="/export.csv?{e(params)}">Exportar CSV elegivel</a><a href="/">Limpar</a></form><h2>{len(rows)} registos</h2><p><small>O radar exige data confirmada, verificacao nos ultimos {MAX_AGE} dias, permissao declarada e ausencia de oposicao conhecida. Encargos referem-se a data indicada, nao a hoje. Os contadores refletem os filtros. A exportacao exclui registos com uso comercial bloqueado.</small></p><div class="table"><table><thead><tr>{head}</tr></thead><tbody>{data}</tbody></table></div><footer><small>Prototipo local de validacao. A origem e permissao declaradas precisam de verificacao humana. Nao envia mensagens nem acede a contas de operadores.</small></footer></main></html>'''
 
 
-def make_server(path,mode,port,today=None):
+def read_auth_token(path):
+    fd=os.open(path,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0))
+    with os.fdopen(fd,'rb') as f:
+        info=os.fstat(f.fileno())
+        if not stat.S_ISREG(info.st_mode) or (os.name=='posix' and (info.st_uid!=os.geteuid() or info.st_mode&0o077)):
+            raise ValueError('Ficheiro de acesso deve ser privado (0600)')
+        token=f.read(513).decode('ascii').strip()
+    if not re.fullmatch(r'[A-Za-z0-9_-]{32,128}',token): raise ValueError('Token de acesso invalido')
+    return token
+
+
+def make_server(path,mode,port,today=None,auth_token=None):
+    if mode=='real' and not auth_token: raise ValueError('Painel real exige autenticacao privada')
+    if auth_token and not re.fullmatch(r'[A-Za-z0-9_-]{32,128}',auth_token): raise ValueError('Token de acesso invalido')
+    expected=('Basic '+base64.b64encode(('telecom:'+auth_token).encode()).decode()).encode() if auth_token else None
     class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            self.request.settimeout(8)
+            super().setup()
         def do_GET(self):
             parsed=urlsplit(self.path)
             # Reject non-local Host headers to reduce DNS rebinding risk.
             if self.headers.get('Host','').split(':')[0] not in ('127.0.0.1','localhost'):
                 self.send_error(403);return
-            filters={k:v[0] for k,v in parse_qs(parsed.query).items() if k in ('q','operadora','dimensao','janela')}
+            if expected is not None and not hmac.compare_digest(self.headers.get('Authorization','').encode('utf-8'),expected):
+                self.send_response(401)
+                self.send_header('WWW-Authenticate','Basic realm="Telecom private pilot"')
+                self.send_header('Cache-Control','no-store')
+                self.send_header('Content-Length','0')
+                self.end_headers();return
+            if len(self.path)>4096: self.send_error(414);return
+            try: params=parse_qs(parsed.query,max_num_fields=12)
+            except ValueError: self.send_error(400);return
+            filters={k:v[0] for k,v in params.items() if k in ('q','operadora','dimensao','janela')}
             now=today or dt.date.today(); rows=list_rows(path,mode,now,filters)
+            if mode=='real':
+                rows=[r for r in rows if r['janela'] in WINDOWS[:3]]
             if parsed.path=='/': data=page(rows,mode,now,filters).encode();mime='text/html; charset=utf-8'
             elif parsed.path=='/api/contratos':data=json.dumps({'modo':mode,'data':now.isoformat(),'registos':rows},ensure_ascii=False).encode();mime='application/json; charset=utf-8'
             elif parsed.path=='/export.csv':data=export(rows).encode();mime='text/csv; charset=utf-8'
@@ -258,13 +318,16 @@ def make_server(path,mode,port,today=None):
 
 
 def main():
+    os.umask(0o077)
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--mode',choices=('real','demo'),default='real');p.add_argument('--db');p.add_argument('--as-of',help='Data fixa de referencia para testes');sub=p.add_subparsers(dest='command',required=True)
-    imp=sub.add_parser('import');imp.add_argument('csv');imp.add_argument('--commit',action='store_true');sub.add_parser('demo'); sub.add_parser('report');serve=sub.add_parser('serve');serve.add_argument('--port',type=int,default=8765);ext=sub.add_parser('extract');ext.add_argument('documento');ext.add_argument('--modelo-ia',help='Modelo Ollama local opcional');ext.add_argument('--csv-rascunho',help='Criar CSV para revisao humana; nao importa')
+    imp=sub.add_parser('import');imp.add_argument('csv');imp.add_argument('--commit',action='store_true');imp.add_argument('--manifest');sub.add_parser('demo'); sub.add_parser('report');opp=sub.add_parser('opposition');opp.add_argument('nipc');opp.add_argument('--reference',required=True);serve=sub.add_parser('serve');serve.add_argument('--port',type=int,default=8765);serve.add_argument('--auth-file');ext=sub.add_parser('extract');ext.add_argument('documento');ext.add_argument('--modelo-ia',help='Modelo Ollama local opcional');ext.add_argument('--csv-rascunho',help='Criar CSV para revisao humana; nao importa')
     a=p.parse_args();today=day(a.as_of) if a.as_of else dt.date.today();path=a.db or ROOT/f'contratos-{a.mode}.sqlite3'
     try:
+        if a.mode=='real' and a.as_of and a.command not in ('report','extract'): raise ValueError('Data fixa apenas em ensaios demo')
         if a.command=='extract':
             from documents import extract
-            result=extract(a.documento,a.modelo_ia)
+            if a.modelo_ia: raise ValueError('Ollama excluido deste projeto; use OCR e regras')
+            result=extract(a.documento)
             if a.csv_rascunho:
                 with open(a.csv_rascunho,'x',encoding='utf-8-sig',newline='') as f:
                     writer=csv.DictWriter(f,fieldnames=FIELDS,delimiter=';');writer.writeheader();writer.writerow({k:("'"+v if v.lstrip().startswith(('=','+','-','@')) else v) for k,v in result['rascunho'].items()})
@@ -272,11 +335,23 @@ def main():
         if a.command=='demo':
             if a.mode!='demo':raise ValueError('Use --mode demo')
             result=import_rows(path,a.mode,demo_rows(today),today,True)
-        elif a.command=='import':result=import_rows(path,a.mode,read_csv(a.csv),today,a.commit)
+        elif a.command=='import':
+            if a.mode=='real':
+                from intake import review_batch
+                if not a.manifest: raise ValueError('Importacao real exige manifesto de origem e revisao')
+                review,rows=review_batch(a.csv,a.manifest,today)
+                if a.commit and not review['ready_for_import']: raise ValueError('Lote nao aprovado para importacao')
+            else: rows=read_csv(a.csv)
+            result=import_rows(path,a.mode,rows,today,a.commit)
+        elif a.command=='opposition':
+            register_opposition(path,a.mode,a.nipc,a.reference,today)
+            result={'oposicao_registada':True,'modo':a.mode}
         elif a.command=='report':
             rows=list_rows(path,a.mode,today);result={'modo':a.mode,'data':today.isoformat(),'total':len(rows),'janelas':{k:sum(r['janela']==k for r in rows) for k in WINDOWS},'dimensoes':{s:sum(r['dimensao']==s for r in rows) for s in SIZES}}
         elif a.command=='serve':
-            c=db_connect(path,a.mode);c.close();srv=make_server(path,a.mode,a.port,today if a.as_of else None);print(f'Painel local: http://127.0.0.1:{a.port} ({a.mode})',flush=True)
+            token=read_auth_token(a.auth_file) if a.auth_file else None
+            if a.mode=='real' and not token: raise ValueError('Painel real exige --auth-file')
+            c=db_connect(path,a.mode);c.close();srv=make_server(path,a.mode,a.port,today if a.as_of else None,token);print(f'Painel local: http://127.0.0.1:{a.port} ({a.mode})',flush=True)
             try:srv.serve_forever()
             except KeyboardInterrupt:pass
             finally:srv.server_close()
