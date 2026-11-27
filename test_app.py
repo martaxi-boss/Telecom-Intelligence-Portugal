@@ -88,7 +88,7 @@ class Tests(unittest.TestCase):
         prefix='99999999';c=11-sum(int(x)*(9-i) for i,x in enumerate(prefix))%11
         r=dict(self.row,nipc=prefix+str(0 if c>=10 else c),tipo_fonte='fornecedor_licenciado',referencia_fonte='TESTE FICTICIO',referencia_permissao='TESTE FICTICIO')
         self.assertTrue(app.nipc_ok(r['nipc']))
-        self.assertEqual(app.import_rows(self.db,'real',[r],TODAY,True)['gravados'],1)
+        self.assertEqual(app.import_rows(self.db,'real',[r],TODAY,True,{'permission':'TESTE FICTICIO','expires_on':'2026-12-31','batch_sha':'a'*64})['gravados'],1)
         self.assertEqual(app.list_rows(self.db,'real',TODAY)[0]['janela'],'0-30')
         with self.assertRaises(ValueError):app.validate(dict(r,nipc=r['nipc'][:-1]+str((int(r['nipc'][-1])+1)%10)),'real',TODAY)
     def test_company_opposition(self):

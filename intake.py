@@ -6,7 +6,7 @@ import app
 FIELDS={'csv_sha256','source','permission_reference','purpose','reviewed_by','review_date','expires_on','approved'}
 PURPOSE='prospecao_b2b_telecom_pt'
 
-def review_batch(csv_path,manifest_path,today):
+def review_batch(csv_path,manifest_path,today,include_grant=False):
     mp=Path(manifest_path)
     if mp.stat().st_size>32768: raise ValueError('Manifesto demasiado grande')
     m=json.loads(mp.read_text(encoding='utf-8'))
@@ -44,7 +44,9 @@ def review_batch(csv_path,manifest_path,today):
             eligible+=app.classify(row,today)[0] in app.WINDOWS[:3]
         except (ValueError,TypeError): errors+=1
     for s in companies.values():counts[s]+=1
-    return {'registos':len(rows),'empresas_unicas':len(companies),'dimensoes':counts,'datas_confirmadas_declaradas':confirmed,'elegiveis_antes_de_oposicoes_historicas':eligible,'linhas_invalidas':errors,'ready_for_import':bool(m['approved'] and rows and not errors),'nota':'Revisao humana registada; origem, direitos e exatidao nao verificados independentemente.'},rows
+    report={'registos':len(rows),'empresas_unicas':len(companies),'dimensoes':counts,'datas_confirmadas_declaradas':confirmed,'elegiveis_antes_de_oposicoes_historicas':eligible,'linhas_invalidas':errors,'ready_for_import':bool(m['approved'] and rows and not errors),'nota':'Revisao humana registada; origem, direitos e exatidao nao verificados independentemente.'}
+    grant={'permission':m['permission_reference'],'expires_on':expires.isoformat(),'batch_sha':m['csv_sha256']}
+    return (report,rows,grant) if include_grant else (report,rows)
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('csv');p.add_argument('manifest');a=p.parse_args()

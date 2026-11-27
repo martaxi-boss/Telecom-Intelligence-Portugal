@@ -11,7 +11,7 @@ class Pilot(unittest.TestCase):
         self.row=app.demo_rows(TODAY)[0]
         prefix='99999999';c=11-sum(int(x)*(9-i) for i,x in enumerate(prefix))%11
         self.row.update(nipc=prefix+str(0 if c>=10 else c),tipo_fonte='fornecedor_licenciado',referencia_fonte='FIXTURE ONLY',referencia_permissao='FIXTURE PERMISSION')
-    def put(self,row=None):return app.import_rows(self.db,'real',[row or self.row],TODAY,True)
+    def put(self,row=None):return app.import_rows(self.db,'real',[row or self.row],TODAY,True,{'permission':'FIXTURE PERMISSION','expires_on':'2026-12-31','batch_sha':'a'*64})
     def test_persistent_opposition(self):
         self.put(dict(self.row,oposicao='sim'));self.put(dict(self.row,oposicao='nao',mensalidade_eur='100'))
         self.assertEqual(app.list_rows(self.db,'real',TODAY)[0]['janela'],'bloqueado')

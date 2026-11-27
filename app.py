@@ -3,6 +3,7 @@
 import argparse
 import base64
 import hmac
+import hashlib
 import os
 import stat
 import csv
@@ -122,35 +123,64 @@ def db_connect(path,mode):
             cols=','.join(f'{k} TEXT NOT NULL' for k in FIELDS)
             con.execute(f'CREATE TABLE IF NOT EXISTS contratos ({cols}, PRIMARY KEY(nipc,ref_contrato))')
             con.execute('CREATE TABLE IF NOT EXISTS oposicoes (nipc TEXT PRIMARY KEY, referencia TEXT NOT NULL, data TEXT NOT NULL)')
+            con.execute('CREATE TABLE IF NOT EXISTS grants (nipc TEXT NOT NULL, ref_contrato TEXT NOT NULL, permission TEXT NOT NULL, expires_on TEXT NOT NULL, batch_sha TEXT NOT NULL, PRIMARY KEY(nipc,ref_contrato))')
+            con.execute('CREATE TABLE IF NOT EXISTS revoked (permission TEXT PRIMARY KEY, revoked_on TEXT NOT NULL)')
+            con.execute('CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, utc TEXT NOT NULL, action TEXT NOT NULL, count INTEGER NOT NULL, digest TEXT NOT NULL)')
             con.execute("INSERT OR IGNORE INTO oposicoes SELECT nipc,'migracao-oposicao',MAX(data_verificacao) FROM contratos WHERE oposicao='sim' GROUP BY nipc")
     except Exception:
         con.close(); raise
     return con
 
 
-def import_rows(path,mode,raw_rows,today,commit=False):
+def audit(con,action,count,digest=''):
+    con.execute('INSERT INTO audit(utc,action,count,digest) VALUES (?,?,?,?)',(dt.datetime.now(dt.timezone.utc).isoformat(),action,count,digest))
+
+
+def check_grant(grant,today):
+    if not isinstance(grant,dict) or set(grant)!={'permission','expires_on','batch_sha'}:
+        raise ValueError('Importacao real exige lote revisto')
+    if not isinstance(grant['permission'],str) or not grant['permission'].strip() or len(grant['permission'])>500:
+        raise ValueError('Permissao invalida')
+    if not isinstance(grant['batch_sha'],str) or not re.fullmatch(r'[0-9a-f]{64}',grant['batch_sha']):
+        raise ValueError('Hash de lote invalido')
+    expires=day(grant['expires_on'])
+    if expires is None or expires<today:raise ValueError('Permissao expirada')
+    return dict(grant,expires_on=expires.isoformat())
+
+
+def import_rows(path,mode,raw_rows,today,commit=False,grant=None):
+    if mode=='real' and commit:grant=check_grant(grant,today)
     rows=[]; errors=[]; seen=set()
     for num,raw in enumerate(raw_rows,2):
         try:
             row=validate(raw,mode,today)
+            if mode=='real' and commit and row['referencia_permissao']!=grant['permission']:raise ValueError('Permissao diferente do lote')
             key=(row['nipc'],row['ref_contrato'])
             if key in seen: raise ValueError('Duplicado no lote')
             seen.add(key);rows.append(row)
-        except (ValueError,TypeError) as e: errors.append(f'Linha {num}: {e}')
+        except (ValueError,TypeError) as e: errors.append(f'Linha {num}: dados invalidos' if mode=='real' else f'Linha {num}: {e}')
     report={'modo':mode,'validos':len(rows),'erros':errors,'gravados':0,'ignorados':0,'dry_run':not commit}
     if errors: return report
     con=db_connect(path,mode)
     try:
         with con:
             if commit: con.execute('BEGIN IMMEDIATE')
+            if commit and mode=='real' and con.execute('SELECT 1 FROM revoked WHERE permission=?',(grant['permission'],)).fetchone():
+                raise ValueError('Permissao revogada')
             for row in rows:
                 if commit and row['oposicao']=='sim':
                     con.execute('INSERT OR IGNORE INTO oposicoes VALUES (?,?,?)',(row['nipc'],row['referencia_fonte'],today.isoformat()))
                 prev=con.execute('SELECT * FROM contratos WHERE nipc=? AND ref_contrato=?',(row['nipc'],row['ref_contrato'])).fetchone()
-                if prev and (prev['data_verificacao']>row['data_verificacao'] or all(prev[k]==row[k] for k in FIELDS)):
+                if prev and prev['data_verificacao']>row['data_verificacao']:
                     report['ignorados']+=1; continue
-                if commit:
+                identical=prev and all(prev[k]==row[k] for k in FIELDS)
+                if identical: report['ignorados']+=1
+                elif commit:
                     con.execute(f'INSERT OR REPLACE INTO contratos ({",".join(FIELDS)}) VALUES ({",".join("?" for _ in FIELDS)})',[row[k] for k in FIELDS]);report['gravados']+=1
+                if commit and mode=='real':
+                    # A reviewed batch covers this exact current contract; old unreviewed rows stay blocked.
+                    con.execute('INSERT OR REPLACE INTO grants VALUES (?,?,?,?,?)',(row['nipc'],row['ref_contrato'],grant['permission'],grant['expires_on'],grant['batch_sha']))
+            if commit: audit(con,'import',report['gravados'],grant['batch_sha'] if mode=='real' else '')
     finally: con.close()
     return report
 
@@ -163,6 +193,7 @@ def register_opposition(path,mode,nipc,reference,today):
     try:
         with con:
             con.execute('INSERT OR IGNORE INTO oposicoes VALUES (?,?,?)',(nipc,reference.strip(),today.isoformat()))
+            audit(con,'opposition',1)
     finally: con.close()
 
 
@@ -200,11 +231,12 @@ def list_rows(path,mode,today,filters=None):
         con.execute('BEGIN')
         rows=[dict(x) for x in con.execute('SELECT * FROM contratos')]
         opposed={r[0] for r in con.execute('SELECT nipc FROM oposicoes')}
+        granted={(x[0],x[1]):x[2] for x in con.execute('SELECT nipc,ref_contrato,permission FROM grants WHERE expires_on>=? AND permission NOT IN (SELECT permission FROM revoked)',(today.isoformat(),))} if mode=='real' else {}
     finally: con.close()
     opposed.update(r['nipc'] for r in rows if r['oposicao']=='sim')
     for r in rows:
         r['janela'],r['dias']=classify(r,today)
-        if r['nipc'] in opposed:r['janela']='bloqueado'
+        if r['nipc'] in opposed or (mode=='real' and granted.get((r['nipc'],r['ref_contrato']))!=r['referencia_permissao']):r['janela']='bloqueado'
     # A missing contact is NOT invented. Only generic commercial contacts are intended.
     q=norm(filters.get('q',''))
     rows=[r for r in rows if (not q or q in norm(' '.join(r[k] for k in ('empresa','nipc','localidade','servicos','operadora')))) and all(not filters.get(k) or norm(r[k])==norm(filters[k]) for k in ('operadora','dimensao','janela'))]
@@ -339,10 +371,12 @@ def main():
             if a.mode=='real':
                 from intake import review_batch
                 if not a.manifest: raise ValueError('Importacao real exige manifesto de origem e revisao')
-                review,rows=review_batch(a.csv,a.manifest,today)
-                if a.commit and not review['ready_for_import']: raise ValueError('Lote nao aprovado para importacao')
-            else: rows=read_csv(a.csv)
-            result=import_rows(path,a.mode,rows,today,a.commit)
+                review,rows,grant=review_batch(a.csv,a.manifest,today,include_grant=True)
+                if not review['ready_for_import']:
+                    if a.commit: raise ValueError('Lote nao aprovado para importacao')
+                    print(json.dumps(review,ensure_ascii=False,indent=2));return 1
+            else: rows=read_csv(a.csv);grant=None
+            result=import_rows(path,a.mode,rows,today,a.commit,grant)
         elif a.command=='opposition':
             register_opposition(path,a.mode,a.nipc,a.reference,today)
             result={'oposicao_registada':True,'modo':a.mode}
