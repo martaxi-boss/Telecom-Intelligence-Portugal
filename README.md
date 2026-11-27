@@ -1,3 +1,9 @@
+# Telecom Intelligence Portugal — piloto v0.4.1
+
+71/71 testes selecionados aprovados na VPS. O leitor acrescenta candidatos de fidelização por serviço, sempre sujeitos a revisão humana. A atualização do software instalado é registada separadamente no Bootstrap. Sem dados reais obtidos ou autorização contratual de operadoras.
+
+---
+
 # Telecom Intelligence Portugal — piloto privado v0.4
 
 **59/59 testes relevantes aprovados na VPS, sem Ollama.** Código testado: 2265a73f121b12d291a506457befc47dcef9f64c. Operação de licenças com expiração/revogação e backups autenticados AES-256-GCM em [OPERACAO_PRIVADA.md](OPERACAO_PRIVADA.md). Ler [BOOTSTRAP.md](BOOTSTRAP.md), [PILOTO_PRIVADO.md](PILOTO_PRIVADO.md) e [VALIDACAO_20261127.md](VALIDACAO_20261127.md). Os comandos de importação e autenticação v0.3 continuam válidos; as novas licenças são obrigatórias e persistentes. Piloto instalado e verificado na VPS (pasta exclusiva, 63,1 MiB de ficheiros, sem serviço persistente). Ainda não há contratos privados reais, autorização contratual de operadoras, nem certificação independente de produção. Não expor à Internet.
