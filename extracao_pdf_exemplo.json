@@ -1,0 +1,92 @@
+{
+  "rascunho": {
+    "empresa": "Restaurante Exemplo, Lda.",
+    "nipc": "DEMO123",
+    "contacto_comercial": "",
+    "localidade": "",
+    "dimensao": "",
+    "ref_contrato": "",
+    "operadora": "NOS",
+    "servicos": "Fibra + 4 cartoes moveis",
+    "mensalidade_eur": "125.00",
+    "iva": "desconhecido",
+    "inicio_fidelizacao": "2025-01-15",
+    "fim_fidelizacao": "2027-01-15",
+    "encargo_eur": "45.00",
+    "data_encargo": "2026-11-27",
+    "qualidade_data": "declarado",
+    "tipo_fonte": "",
+    "referencia_fonte": "sha256:ae0d00d15406033fc2d2713a12c2df4253d86502632b12412fc21f458a91cf4e",
+    "data_verificacao": "",
+    "uso_comercial": "nao",
+    "referencia_permissao": "",
+    "oposicao": "desconhecida"
+  },
+  "evidencia": {
+    "empresa": {
+      "pagina": 1,
+      "linha": 3,
+      "texto": "Empresa: Restaurante Exemplo, Lda.",
+      "metodo": "regras"
+    },
+    "nipc": {
+      "pagina": 1,
+      "linha": 4,
+      "texto": "NIPC: DEMO123",
+      "metodo": "regras"
+    },
+    "operadora": {
+      "pagina": 1,
+      "linha": 5,
+      "texto": "Operadora: NOS",
+      "metodo": "regras"
+    },
+    "servicos": {
+      "pagina": 1,
+      "linha": 6,
+      "texto": "Servicos contratados: Fibra + 4 cartoes moveis",
+      "metodo": "regras"
+    },
+    "mensalidade_eur": {
+      "pagina": 1,
+      "linha": 7,
+      "texto": "Mensalidade: 125,00 EUR",
+      "metodo": "regras"
+    },
+    "inicio_fidelizacao": {
+      "pagina": 1,
+      "linha": 8,
+      "texto": "Inicio da fidelizacao: 15/01/2025",
+      "metodo": "regras"
+    },
+    "fim_fidelizacao": {
+      "pagina": 1,
+      "linha": 9,
+      "texto": "Fim da fidelizacao: 15/01/2027",
+      "metodo": "regras"
+    },
+    "encargo_eur": {
+      "pagina": 1,
+      "linha": 10,
+      "texto": "Encargos de cancelamento: 45,00 EUR",
+      "metodo": "regras"
+    },
+    "data_encargo": {
+      "pagina": 1,
+      "linha": 11,
+      "texto": "Data do encargo: 27/11/2026",
+      "metodo": "regras"
+    }
+  },
+  "origem": {
+    "sha256": "ae0d00d15406033fc2d2713a12c2df4253d86502632b12412fc21f458a91cf4e",
+    "paginas": 1,
+    "metodos": [
+      "pdf_texto"
+    ]
+  },
+  "avisos": [],
+  "ia_semantica": "nao_solicitada",
+  "sugestoes_ia": [],
+  "aviso": "Rascunho local; sem gravacao na base. Rever titular, datas, origem e permissao. Sugestoes IA nunca sao inseridas automaticamente."
+}

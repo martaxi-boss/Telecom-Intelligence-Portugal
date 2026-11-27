@@ -1,0 +1,39 @@
+# Telecom Intelligence Portugal — bootstrap e decisões vigentes
+
+Atualizado em 27/11/2026. Repositório oficial: martaxi-boss/Telecom-Intelligence-Portugal; branch main. Projeto autónomo, não confundir com os restantes projetos do proprietário.
+
+## Objetivo fixado pelo proprietário
+
+Plataforma independente de inteligência comercial B2B para empresas privadas portuguesas de todos os calibres: micro, pequenas, médias e grandes. Identificar operador atual (MEO, NOS/ZON, Vodafone, DIGI, NOWO e outros), NIPC, serviços, mensalidade recorrente, fim de fidelização comprovado, encargos datados, contactos comerciais gerais disponíveis e oportunidades de renovação a 30/60/90 dias. Contratação pública excluída do objetivo principal. Não apresentar estimativas como datas reais.
+
+## Decisões vigentes
+
+- Não instalar Ollama, modelos de IA locais, Open WebUI ou dependências de IA adicionais na VPS. Não são necessários para o objetivo inicial. A opção semântica presente no código e README originais v0.2 é histórica, facultativa e deve permanecer desativada. Não usar a opção --modelo-ia. Preservamos a versão original integral para reprodutibilidade; não se trata de uma decisão para instalar ou ativar o conector.
+- Reutilizar o motor local de PDF/TXT/imagem e OCR em português (Tesseract), com revisão humana antes de importar. Não iniciar serviços novos sem necessidade comprovada.
+- Gestão técnica pelo mecanismo existente GitHub Actions → SSH/VPS (Ferrari/REA, quando disponível), com pasta isolada por projeto. Não instalar globalmente, alterar outros projetos, expor a porta 8765, nem iniciar deployment sem validação e autorização apropriadas.
+- Não comprar dados nem contratar serviços antes de demonstrar a origem, cobertura, custo e direitos da amostra. Não aceder a contratos privados de terceiros sem autorização. Respeitar licenças, oposição, finalidade e minimização.
+- O repositório é público na data do registo. Nunca inserir credenciais, documentos de clientes, dados contratuais reais, bases SQLite de produção, tokens ou detalhes sensíveis de infraestrutura no Git. Utilizar armazenamento privado e controlos de acesso para dados reais.
+
+## Estado real
+
+A versão 0.2 contém 18 ficheiros originais, recuperados do ZIP entregue ao proprietário, com hashes Git coincidentes. O ZIP original tinha SHA-256 7e9760008f76f61e9ef72c0b33cbf361b76a8426c323d510cca80ed1b3485be1. Os testes originais passaram 39/39; foram repetidos no conteúdo extraído do ZIP em 27/11/2026 e passaram novamente 39/39 (4,082 s). Os três testes semânticos usam mocks; nenhum LLM real foi executado. Os testes e dados são sintéticos; não certificam uso comercial real ou produção. A demonstração contém 100 empresas fictícias (40 micro, 30 pequenas, 20 médias, 10 grandes), 60 elegíveis dentro da janela de 90 dias; a base real tem zero contratos. Não foi feita instalação na VPS.
+
+| Componente | Estado |
+|---|---|
+| Radar, CSV, SQLite, painel/API local, validação de dados | Testados no protótipo |
+| PDF/OCR | Testados com documentos fictícios |
+| Ollama | Excluído da implementação |
+| APIs contratuais autorizadas de operadoras | Não validadas |
+| Dados contratuais reais de empresas privadas portuguesas | Não obtidos |
+| Deployment e segurança de produção | Pendentes |
+
+## Próximas etapas, pela ordem
+
+1. Confirmar uma fonte autorizada de contratos privados portugueses (StreamRoad, DATA E, Benear, LeadMarket e restantes fornecedores documentados). Pedir uma amostra de 100 empresas privadas segmentada por dimensão, não apenas uma base de contactos. Validar operador, fim de fidelização, origem e direitos; consultar os critérios propostos em validacao_comercial.md. O limiar de 80% é proposta de teste, não uma cobertura demonstrada.
+2. Verificar os canais profissionais e APIs contratuais de MEO, NOS, Vodafone, DIGI, NOWO, ou intermediários autorizados. As APIs de rede Open Gateway/CAMARA e os portais de cliente não constituem prova de acesso multioperadora a contratos de terceiros. Ensaiar apenas APIs documentadas em sandbox ou com conta/credenciais autorizadas. Não confundir portabilidade, vencimento de fatura ou fim de contrato com fidelização.
+3. Ensaiar o leitor documental com faturas empresariais autorizadas de várias operadoras, mantendo a separação demo/real e sem Ollama. Corrigir eventuais erros; validar toda a origem de dados com revisão humana.
+4. Apenas depois da validação comercial: preparar deployment isolado na VPS, autenticação, controlo de acessos, cifragem, auditoria, backups, retenção/supressão, lista de oposição persistente, testes de capacidade e segurança. Manter a API local privada até estes controlos estarem prontos.
+
+## Continuidade
+
+Ler este bootstrap primeiro. README.md preserva o texto original da v0.2 e não substitui as decisões acima. Consultar validacao_comercial.md, INVESTIGACAO.md, testes_v02.txt e resultado_real.json. Reexecutar python3 -m unittest -v em ambiente isolado com as dependências documentadas. Não voltar a investigar contratos públicos como se fossem a solução. Nenhuma das fontes identificadas entregou ainda uma amostra real. Não declarar o projeto resolvido comercialmente antes dessa validação.

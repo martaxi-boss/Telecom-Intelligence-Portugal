@@ -1,0 +1,23 @@
+{
+  "modo": "real",
+  "data": "2026-11-27",
+  "total": 0,
+  "janelas": {
+    "0-30": 0,
+    "31-60": 0,
+    "61-90": 0,
+    "90+": 0,
+    "passado": 0,
+    "sem_data": 0,
+    "por_confirmar": 0,
+    "desatualizado": 0,
+    "bloqueado": 0
+  },
+  "dimensoes": {
+    "micro": 0,
+    "pequena": 0,
+    "media": 0,
+    "grande": 0,
+    "desconhecida": 0
+  }
+}

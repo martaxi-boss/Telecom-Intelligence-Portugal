@@ -1,0 +1,36 @@
+{
+  "rascunho": {
+    "empresa": "Restaurante Exemplo, Lda.",
+    "nipc": "",
+    "contacto_comercial": "",
+    "localidade": "",
+    "dimensao": "",
+    "ref_contrato": "",
+    "operadora": "NOS",
+    "servicos": "Fibra + 4 cartoes moveis",
+    "mensalidade_eur": "125.00",
+    "iva": "",
+    "inicio_fidelizacao": "2025-01-15",
+    "fim_fidelizacao": "2027-01-15",
+    "encargo_eur": "45.00",
+    "data_encargo": "2026-11-27",
+    "qualidade_data": "declarado",
+    "tipo_fonte": "",
+    "referencia_fonte": "",
+    "data_verificacao": "",
+    "uso_comercial": "nao",
+    "referencia_permissao": "",
+    "oposicao": "desconhecida"
+  },
+  "evidencia": {
+    "empresa": "Empresa: Restaurante Exemplo, Lda.",
+    "operadora": "Operadora: NOS",
+    "servicos": "Servicos contratados: Fibra + 4 cartoes moveis",
+    "mensalidade_eur": "Mensalidade: 125,00 EUR",
+    "inicio_fidelizacao": "Inicio da fidelizacao: 15/01/2025",
+    "fim_fidelizacao": "Fim da fidelizacao: 15/01/2027",
+    "encargo_eur": "Encargos de cancelamento: 45,00 EUR",
+    "data_encargo": "Data do encargo: 27/11/2026"
+  },
+  "aviso": "Extracao por regras, nao IA. Rever manualmente e preencher origem, permissao, data, IVA e referencia antes de importar."
+}

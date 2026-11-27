@@ -1,0 +1,10 @@
+DOCUMENTO FICTICIO - NAO E UMA FATURA REAL
+Empresa: Restaurante Exemplo, Lda.
+Operadora: NOS
+Servicos contratados: Fibra + 4 cartoes moveis
+Mensalidade: 125,00 EUR
+Inicio da fidelizacao: 15/01/2025
+Fim da fidelizacao: 15/01/2027
+Encargos de cancelamento: 45,00 EUR
+Data do encargo: 27/11/2026
+Data limite de pagamento: 15/12/2026

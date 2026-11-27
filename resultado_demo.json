@@ -1,0 +1,23 @@
+{
+  "modo": "demo",
+  "data": "2026-11-27",
+  "total": 100,
+  "janelas": {
+    "0-30": 20,
+    "31-60": 25,
+    "61-90": 15,
+    "90+": 15,
+    "passado": 5,
+    "sem_data": 5,
+    "por_confirmar": 5,
+    "desatualizado": 5,
+    "bloqueado": 5
+  },
+  "dimensoes": {
+    "micro": 40,
+    "pequena": 30,
+    "media": 20,
+    "grande": 10,
+    "desconhecida": 0
+  }
+}

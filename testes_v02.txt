@@ -1,0 +1,44 @@
+test_atomic_import (test_app.Tests.test_atomic_import) ... ok
+test_boundaries (test_app.Tests.test_boundaries) ... ok
+test_company_opposition (test_app.Tests.test_company_opposition) ... ok
+test_csv_import_export (test_app.Tests.test_csv_import_export) ... ok
+test_date_validation (test_app.Tests.test_date_validation) ... ok
+test_demo_100 (test_app.Tests.test_demo_100) ... ok
+test_dry_run (test_app.Tests.test_dry_run) ... ok
+test_duplicate_batch (test_app.Tests.test_duplicate_batch) ... ok
+test_estimate_excluded (test_app.Tests.test_estimate_excluded) ... ok
+test_extract (test_app.Tests.test_extract) ... ok
+test_extract_conflict (test_app.Tests.test_extract_conflict) ... ok
+test_filters (test_app.Tests.test_filters) ... ok
+test_freshness (test_app.Tests.test_freshness) ... ok
+test_http (test_app.Tests.test_http) ... ok
+test_idempotent (test_app.Tests.test_idempotent) ... ok
+test_modes (test_app.Tests.test_modes) ... ok
+test_multiple_contracts (test_app.Tests.test_multiple_contracts) ... ok
+test_permission (test_app.Tests.test_permission) ... ok
+test_pt_formats (test_app.Tests.test_pt_formats) ... ok
+test_real_path_synthetic_fixture (test_app.Tests.test_real_path_synthetic_fixture) ... ok
+test_safe_csv_html (test_app.Tests.test_safe_csv_html) ... ok
+test_unknown (test_app.Tests.test_unknown) ... ok
+test_ai_cannot_populate_draft (test_documents.Documents.test_ai_cannot_populate_draft) ... ok
+test_ai_failure (test_documents.Documents.test_ai_failure) ... ok
+test_ai_mock_evidence (test_documents.Documents.test_ai_mock_evidence) ... ok
+test_bad_date (test_documents.Documents.test_bad_date) ... ok
+test_cli_export_review_and_import (test_documents.Documents.test_cli_export_review_and_import) ... ok
+test_conflict (test_documents.Documents.test_conflict) ... ok
+test_due_date_and_total_not_used (test_documents.Documents.test_due_date_and_total_not_used) ... ok
+test_encrypted_pdf (test_documents.Documents.test_encrypted_pdf) ... ok
+test_jpeg_ocr (test_documents.Documents.test_jpeg_ocr) ... ok
+test_pdf_evidence (test_documents.Documents.test_pdf_evidence) ... ok
+test_pdf_multiple_pages (test_documents.Documents.test_pdf_multiple_pages) ... ok
+test_pdf_text (test_documents.Documents.test_pdf_text) ... ok
+test_png_ocr (test_documents.Documents.test_png_ocr) ... ok
+test_scanned_pdf (test_documents.Documents.test_scanned_pdf) ... ok
+test_text (test_documents.Documents.test_text) ... ok
+test_undated_charge (test_documents.Documents.test_undated_charge) ... ok
+test_unsupported (test_documents.Documents.test_unsupported) ... ok
+
+----------------------------------------------------------------------
+Ran 39 tests in 3.729s
+
+OK
