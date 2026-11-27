@@ -20,8 +20,8 @@ A versão 0.2 contém 18 ficheiros originais, recuperados do ZIP entregue ao pro
 
 | Componente | Estado |
 |---|---|
-| Radar, CSV, SQLite, painel/API local, validação de dados | Testados no protótipo |
-| PDF/OCR | Testados com documentos fictícios |
+| Radar, CSV, SQLite, painel/API local, validação de dados | 22 testes aprovados na VPS |
+| PDF/OCR | 14 testes documentais aprovados na VPS com OCR português, sem Ollama; faturas reais por validar |
 | Ollama | Excluído da implementação |
 | APIs contratuais autorizadas de operadoras | Não validadas |
 | Dados contratuais reais de empresas privadas portuguesas | Não obtidos |
@@ -37,3 +37,7 @@ A versão 0.2 contém 18 ficheiros originais, recuperados do ZIP entregue ao pro
 ## Continuidade
 
 Ler este bootstrap primeiro. README.md preserva o texto original da v0.2 e não substitui as decisões acima. Consultar validacao_comercial.md, INVESTIGACAO.md, testes_v02.txt e resultado_real.json. Reexecutar python3 -m unittest -v em ambiente isolado com as dependências documentadas. Não voltar a investigar contratos públicos como se fossem a solução. Nenhuma das fontes identificadas entregou ainda uma amostra real. Não declarar o projeto resolvido comercialmente antes dessa validação.
+
+## Checkpoint posterior — 27/11/2026
+
+[Relatório de validação atualizado](VALIDACAO_20261127.md). Execução Ferrari 46078149824: 36/36 testes selecionados sem Ollama passaram em 4,587 s (22 motor + 14 documentos); português validado com tessdata_fast oficial isolado, sem instalação global. Testes fictícios; ambiente temporário removido. Pedidos de amostra autorizada de 100 empresas enviados efetivamente à StreamRoad e à DATA E, sem compromisso de compra. Estado: aguardar e validar resposta/amostra, sem instalar serviço persistente ou afirmar disponibilidade de dados privados. Open Gateway não fornece os campos contratuais pretendidos na documentação consultada. Próximo passo dependente de fonte/credenciais autorizadas e segurança de produção; não repetir os ensaios técnicos já aprovados salvo alteração de código ou ambiente.
