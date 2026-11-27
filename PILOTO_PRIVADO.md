@@ -1,4 +1,4 @@
-# Piloto privado v0.3 — candidato
+# Piloto privado v0.3 — validado com dados sintéticos
 Empresas privadas portuguesas; sem Ollama. Histórico v0.2 e SHA256SUMS verificáveis no commit 6f3fbbc87097c67bdfd42f2a72900cdc102f2f02.
 
 - Oposição persistente por NIPC; uma reimportação não a apaga. CLI opposition regista antes da importação.
@@ -16,3 +16,6 @@ Gerar token no servidor, fora de Git e sem imprimir em logs: `umask 077; python3
 Oposição: `python3 app.py --mode real --db /pasta-privada/contratos.db opposition NIPC --reference REFERENCIA_PRIVADA`.
 
 Antes de produção: revisão independente de segurança; controlo de validade e revogação de lotes já importados, retenção/supressão, auditoria, backups cifrados e restauro, direitos e exatidão das fontes. Esta é uma versão de piloto local, não uma certificação de produção. Não guardar dados reais no repositório público.
+
+
+Validação: 50/50 testes selecionados na VPS, execução 46078607328; nenhum dado real ou instalação persistente. Ver VALIDACAO_20261127.md.

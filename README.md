@@ -1,3 +1,11 @@
+# Telecom Intelligence Portugal — piloto privado v0.3
+
+**Versão testada na VPS: 50/50 testes relevantes, sem Ollama.** Código de referência d6a4173cb6aa3d1ce35c6b55fcc58a281743c58b. A aplicação continua um piloto local: não há amostra de contratos privados reais, conector autenticado de operador nem deployment de produção. Não expor a API/painel à Internet.
+
+Ler primeiro [BOOTSTRAP.md](BOOTSTRAP.md), [PILOTO_PRIVADO.md](PILOTO_PRIVADO.md) e [VALIDACAO_20261127.md](VALIDACAO_20261127.md). As instruções abaixo são a documentação histórica da v0.2; para importação real e acesso ao painel prevalecem as instruções v0.3 em PILOTO_PRIVADO.md. A opção Ollama foi excluída e é rejeitada pela CLI. SHA256SUMS refere-se ao arquivo histórico no commit 6f3fbbc87097c67bdfd42f2a72900cdc102f2f02.
+
+---
+
 # Telecom Intelligence Portugal - prototipo 0.2
 
 Radar local de renovacoes de telecomunicacoes para empresas privadas portuguesas. Inclui importacao CSV, SQLite, painel web local, filtros, exportacao, API local de leitura, extracao de campos explicitamente etiquetados em texto e testes automaticos. O radar base requer Python 3.10+ sem dependencias. A leitura documental necessita das dependencias opcionais indicadas abaixo.
