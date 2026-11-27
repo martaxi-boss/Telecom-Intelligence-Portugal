@@ -142,6 +142,50 @@ def local_model(lines, model):
         raise ValueError('Ollama indisponivel ou resposta invalida; usar extracao local sem modelo') from exc
 
 
+
+# Recognise a narrow, publicly described table layout. Never bind a table row to the scalar draft.
+MONTHS_PT = dict(zip(('jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'),range(1,13)))
+TABLE_HEAD = re.compile(r'^data (?:de )?fim(?: valor com iva)?$')
+TABLE_DATE = r'(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4}|\d{1,2}-[a-z]{3}-\d{4})'
+TABLE_ROW = re.compile(r'^(?P<ref>(?:local|servico|contrato)(?:\s+.{1,100}?)?)\s+(?P<value>'+TABLE_DATE+r'|nao aplicavel)(?:\s+(?:\u20ac?\s*\d[\d.,]*\s*(?:eur|\u20ac)?|nao aplicavel))?$')
+
+def table_date(value):
+    from app import iso
+    m=re.fullmatch(r'(\d{1,2})-([a-z]{3})-(\d{4})',value)
+    if m:
+        import datetime as dt
+        if m[2] not in MONTHS_PT:raise ValueError('Mes desconhecido')
+        return dt.date(int(m[3]),MONTHS_PT[m[2]],int(m[1])).isoformat()
+    return iso(value)
+
+def fidelity_tables(lines):
+    from app import norm
+    def clean(s):return ' '.join(norm(s).rstrip(':').split())
+    found=False; candidates=[]
+    for i,(page,line) in enumerate(lines):
+        if clean(line)!='periodo de fidelizacao':continue
+        header=None
+        for j in range(i+1,min(i+9,len(lines))):
+            if TABLE_HEAD.fullmatch(clean(lines[j][1])):
+                header=j;break
+        if header is None:continue
+        found=True
+        hpage=lines[header][0]
+        j=header+1
+        if j<len(lines) and lines[j][0]==hpage and clean(lines[j][1])=='valor com iva':j+=1
+        while j<len(lines) and lines[j][0]==hpage:
+            original=lines[j][1]; m=TABLE_ROW.fullmatch(clean(original))
+            if not m:break
+            raw=m['value']; date=''; status='nao_aplicavel' if raw=='nao aplicavel' else 'data_explicita'
+            if status=='data_explicita':
+                try:date=table_date(raw)
+                except ValueError:status='data_invalida'
+            candidates.append({'referencia_servico':m['ref'],'fim_fidelizacao':date,'estado':status,
+                'pagina':hpage,'linha':j+1,'texto':original,'revisao_obrigatoria':True})
+            j+=1
+    return found,candidates
+
+
 def extract(path, model=None, model_call=None):
     from app import FIELDS, norm
     pages, fingerprint = read_document(path)
@@ -161,6 +205,12 @@ def extract(path, model=None, model_call=None):
                 warnings.append(f'{key}: valores contraditorios; rever documento'); continue
             result[key] = value_n
             evidence[key] = {'pagina':page,'linha':i,'texto':line,'metodo':'regras'}
+    table_found, service_candidates = fidelity_tables(lines)
+    if table_found:
+        for key in ('inicio_fidelizacao','fim_fidelizacao','encargo_eur','data_encargo'):
+            result[key]='';evidence.pop(key,None)
+        warnings.append('Tabela de fidelizacao por servico: rever e separar os contratos; nenhum prazo ou encargo foi atribuido ao rascunho.')
+        if not service_candidates:warnings.append('Tabela sem linhas reconhecidas; consultar documento original.')
     # Do not silently drop valid fee; retain it as draft with a warning and let the CSV validator reject until dated.
     if result['encargo_eur'] and not result['data_encargo']:
         warnings.append('Encargo sem data de referencia: nao pode ser importado antes de revisao')
@@ -188,4 +238,4 @@ def extract(path, model=None, model_call=None):
     result['uso_comercial']='nao';result['oposicao']='desconhecida'
     result['referencia_fonte']='sha256:'+fingerprint
     result['iva']=result['iva'] or 'desconhecido'
-    return {'rascunho':result,'evidencia':evidence,'origem':{'sha256':fingerprint,'paginas':len(pages),'metodos':[m for m,_ in pages]},'avisos':warnings,'ia_semantica':ai_status,'sugestoes_ia':candidates,'aviso':'Rascunho local; sem gravacao na base. Rever titular, datas, origem e permissao. Sugestoes IA nunca sao inseridas automaticamente.'}
+    return {'rascunho':result,'evidencia':evidence,'origem':{'sha256':fingerprint,'paginas':len(pages),'metodos':[m for m,_ in pages]},'avisos':warnings,'ia_semantica':ai_status,'sugestoes_ia':candidates,'fidelizacoes_por_servico':service_candidates,'aviso':'Rascunho local; sem gravacao na base. Rever titular, datas, origem e permissao. Sugestoes IA nunca sao inseridas automaticamente.'}
