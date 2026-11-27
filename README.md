@@ -1,3 +1,9 @@
+# Telecom Intelligence Portugal — piloto privado v0.4
+
+**59/59 testes relevantes aprovados na VPS, sem Ollama.** Código testado: 2265a73f121b12d291a506457befc47dcef9f64c. Operação de licenças com expiração/revogação e backups autenticados AES-256-GCM em [OPERACAO_PRIVADA.md](OPERACAO_PRIVADA.md). Ler [BOOTSTRAP.md](BOOTSTRAP.md), [PILOTO_PRIVADO.md](PILOTO_PRIVADO.md) e [VALIDACAO_20261127.md](VALIDACAO_20261127.md). Os comandos de importação e autenticação v0.3 continuam válidos; as novas licenças são obrigatórias e persistentes. Ainda não há contratos privados reais, autorização contratual de operadoras, nem certificação independente de produção. Não expor à Internet.
+
+---
+
 # Telecom Intelligence Portugal — piloto privado v0.3
 
 **Versão testada na VPS: 50/50 testes relevantes, sem Ollama.** Código de referência d6a4173cb6aa3d1ce35c6b55fcc58a281743c58b. A aplicação continua um piloto local: não há amostra de contratos privados reais, conector autenticado de operador nem deployment de produção. Não expor a API/painel à Internet.
