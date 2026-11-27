@@ -10,3 +10,7 @@ Sem Ollama; sem portas públicas; sem dados reais até validação de fonte auto
 
 
 59/59 testes aprovados na VPS, incluindo backup e restauro, sem Ollama: execução 46079046984. Ver relatório de validação. Testes não certificam uso de dados reais ou produção pública.
+
+## Instalação real (on-demand)
+
+Pasta `/srv/projects/Telecom-Intelligence-Portugal` criada e verificada em 27/11/2026. Aceder apenas como operador SSH autorizado. `./telecom.sh report` para relatório agregado, `./run-panel.sh` para iniciar painel em 127.0.0.1:8765; acesso por túnel SSH autorizado, sem proxy público. Token e chave gerados localmente em private/ com permissões privadas; não enviar para GitHub/logs. Usar `./venv/bin/python source/operations.py` para operações de manutenção documentadas, indicando os caminhos privados. Base vazia, backup inicial cifrado verificado, não há serviço residente. O painel deve ficar desligado quando não utilizado. Confirmar segregação de utilizadores, proteção de armazenamento, cópia externa e chave separada antes de dados reais. Ver VALIDACAO_20261127.md.
